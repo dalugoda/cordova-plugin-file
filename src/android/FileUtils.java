@@ -534,11 +534,14 @@ public class FileUtils extends CordovaPlugin {
     }
 
     private void getReadPermission(String rawArgs, int action, CallbackContext callbackContext) {
-        int requestCode = pendingRequests.createRequest(rawArgs, action, callbackContext);
+        // READ_MEDIA_* permissions removed for Google Play compliance
+        // App uses camera DATA_URL mode and doesn't need external media access
         if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            PermissionHelper.requestPermissions(this, requestCode,
-                    new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO});
+            // On Android 13+, skip permission request - not needed for this app's use case
+            pendingRequests.createRequest(rawArgs, action, callbackContext);
+            // Proceed without READ_MEDIA permissions
         } else {
+            int requestCode = pendingRequests.createRequest(rawArgs, action, callbackContext);
             PermissionHelper.requestPermission(this, requestCode, Manifest.permission.READ_EXTERNAL_STORAGE);
         }
     }
@@ -560,10 +563,10 @@ public class FileUtils extends CordovaPlugin {
      * @return
      */
     private boolean hasReadPermission() {
+        // READ_MEDIA_* permissions removed for Google Play compliance
+        // Return true on Android 13+ since app doesn't need external media access
         if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return PermissionHelper.hasPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
-                    && PermissionHelper.hasPermission(this, Manifest.permission.READ_MEDIA_VIDEO)
-                    && PermissionHelper.hasPermission(this, Manifest.permission.READ_MEDIA_AUDIO);
+            return true; // Skip READ_MEDIA check - not needed for this app
         } else {
             return PermissionHelper.hasPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE);
         }
